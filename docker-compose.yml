@@ -67,5 +67,14 @@ services:
       - order-service
     restart: unless-stopped
 
+  selenium:
+    image: selenium/standalone-chrome:4.27.0
+    profiles: ["testing"]
+    shm_size: 2gb
+    ports:
+      - "127.0.0.1:4444:4444"
+    depends_on:
+      - frontend
+
 volumes:
   postgres_data:
