@@ -1,6 +1,5 @@
 import json
 import os
-import time
 import uuid
 
 import pytest
@@ -77,8 +76,8 @@ def test_create_user_product_and_place_order(browser):
 def test_user_form_rejects_missing_required_fields(browser):
     browser.get(BASE_URL)
     browser.find_element(By.ID, "create-user").click()
-    name_valid = browser.find_element(By.ID, "user-name").get_attribute("required")
-    email_valid = browser.find_element(By.ID, "user-email").get_attribute("required")
-    assert name_valid is not None
-    assert email_valid is not None
+    name_is_valid = browser.execute_script("return document.getElementById('user-name').checkValidity()")
+    email_is_valid = browser.execute_script("return document.getElementById('user-email').checkValidity()")
+    assert name_is_valid is False
+    assert email_is_valid is False
     assert browser.find_element(By.ID, "user-result").text == "User result will appear here."
