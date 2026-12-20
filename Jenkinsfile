@@ -74,7 +74,7 @@ pipeline {
                     curl -fsS http://localhost:8088/ >/dev/null
 
                     docker run --rm \
-                      --network "\${COMPOSE_PROJECT_NAME}_default" \
+                      --network "${COMPOSE_PROJECT_NAME}_default" \
                       -v "$WORKSPACE:/app" \
                       -w /app \
                       -e BASE_URL=http://frontend \
@@ -97,13 +97,13 @@ pipeline {
                         printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
 
                         for service in user-service product-service order-service; do
-                            local_image="\${COMPOSE_PROJECT_NAME}-\${service}:latest"
-                            remote_image="\${DOCKERHUB_USERNAME}/\${service}"
+                            local_image="${COMPOSE_PROJECT_NAME}-${service}:latest"
+                            remote_image="${DOCKERHUB_USERNAME}/${service}"
 
-                            docker tag "$local_image" "$remote_image:\${BUILD_NUMBER}"
+                            docker tag "$local_image" "$remote_image:${BUILD_NUMBER}"
                             docker tag "$local_image" "$remote_image:latest"
 
-                            docker push "$remote_image:\${BUILD_NUMBER}"
+                            docker push "$remote_image:${BUILD_NUMBER}"
                             docker push "$remote_image:latest"
                         done
 
