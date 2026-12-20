@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microservices Store</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font:15px/1.5 Arial,sans-serif}
+    header{background:#172b4d;color:white;padding:28px max(5%,calc((100% - 1050px)/2))}
+    header h1{margin:0 0 5px;font-size:26px}header p{margin:0;color:#d8e2f2}
+    main{max-width:1050px;margin:28px auto;padding:0 18px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+    section{background:white;border:1px solid #e1e7f0;border-radius:12px;padding:20px;box-shadow:0 3px 12px #172b4d0b}
+    h2{font-size:18px;margin:0 0 14px}label{display:block;font-weight:600;margin:11px 0 5px}
+    input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+    button{margin-top:15px;background:#2457a7;color:white;border:0;border-radius:7px;padding:10px 15px;font-weight:600;cursor:pointer}
+    button:hover{background:#173f80}.result{margin-top:13px;padding:10px;border-radius:7px;background:#f1f5f9;min-height:42px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .hint{color:#64748b;font-size:13px}.wide{grid-column:1/-1}
+  </style>
+</head>
+<body>
+<header><h1>Microservices Store</h1><p>Demo application powered by User, Product and Order services with PostgreSQL persistence.</p></header>
+<main>
+  <section>
+    <h2>1. Create User</h2>
+    <form id="user-form">
+      <label for="user-name">Full name</label><input id="user-name" name="name" required>
+      <label for="user-email">Email</label><input id="user-email" name="email" type="email" required>
+      <button type="submit" id="create-user">Create User</button>
+    </form>
+    <div class="result" id="user-result" aria-live="polite">User result will appear here.</div>
+  </section>
+  <section>
+    <h2>2. Add Product</h2>
+    <form id="product-form">
+      <label for="product-name">Product name</label><input id="product-name" name="name" required>
+      <label for="product-price">Price</label><input id="product-price" name="price" type="number" min="0.01" step="0.01" required>
+      <label for="product-stock">Stock quantity</label><input id="product-stock" name="stock" type="number" min="0" step="1" required>
+      <button type="submit" id="create-product">Add Product</button>
+    </form>
+    <div class="result" id="product-result" aria-live="polite">Product result will appear here.</div>
+  </section>
+  <section class="wide">
+    <h2>3. Place Order</h2>
+    <p class="hint">Create a user and product first, then enter their IDs below.</p>
+    <form id="order-form">
+      <label for="order-user-id">User ID</label><input id="order-user-id" type="number" min="1" required>
+      <label for="order-product-id">Product ID</label><input id="order-product-id" type="number" min="1" required>
+      <label for="order-quantity">Quantity</label><input id="order-quantity" type="number" min="1" value="1" required>
+      <button type="submit" id="create-order">Place Order</button>
+    </form>
+    <div class="result" id="order-result" aria-live="polite">Order result will appear here.</div>
+  </section>
+</main>
+<script>
+async function submitForm(url, payload, resultId) {
+  const output = document.getElementById(resultId);
+  output.textContent = "Submitting...";
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    output.textContent = JSON.stringify(data, null, 2);
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    return data;
+  } catch (error) {
+    output.textContent = error.message;
+    return null;
+  }
+}
+document.getElementById("user-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = await submitForm("/api/users", {
+    name: document.getElementById("user-name").value,
+    email: document.getElementById("user-email").value
+  }, "user-result");
+  if (data) document.getElementById("order-user-id").value = data.id;
+});
+document.getElementById("product-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = await submitForm("/api/products", {
+    name: document.getElementById("product-name").value,
+    price: Number(document.getElementById("product-price").value),
+    stock: Number(document.getElementById("product-stock").value)
+  }, "product-result");
+  if (data) document.getElementById("order-product-id").value = data.id;
+});
+document.getElementById("order-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  await submitForm("/api/orders", {
+    user_id: Number(document.getElementById("order-user-id").value),
+    product_id: Number(document.getElementById("order-product-id").value),
+    quantity: Number(document.getElementById("order-quantity").value)
+  }, "order-result");
+});
+</script>
+</body>
+</html>
