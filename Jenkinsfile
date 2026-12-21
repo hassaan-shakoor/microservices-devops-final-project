@@ -52,7 +52,7 @@ pipeline {
                     echo "Waiting for Selenium Chrome..."
                     ready=0
                     for attempt in $(seq 1 60); do
-                        if curl -fsS http://localhost:4444/status | grep -q '"ready":true'; then
+                        if curl -fsS http://localhost:4444/status | grep -Eq '"ready"[[:space:]]*:[[:space:]]*true'; then
                             ready=1
                             break
                         fi
