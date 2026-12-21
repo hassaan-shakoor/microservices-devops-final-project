@@ -1,7 +1,7 @@
 import os
 import time
 from flask import Flask, Response, g, jsonify, request
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import Counter, Histogram, CollectorRegistry, generate_latest, CONTENT_TYPE_LATEST
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
@@ -9,16 +9,20 @@ app = Flask(__name__)
 
 SERVICE_NAME = "user-service"
 
+METRICS_REGISTRY = CollectorRegistry()
+
 REQUEST_COUNT = Counter(
     "http_requests_total",
     "Total HTTP requests",
-    ["service", "method", "endpoint", "status"]
+    ["service", "method", "endpoint", "status"],
+    registry=METRICS_REGISTRY
 )
 
 REQUEST_DURATION = Histogram(
     "http_request_duration_seconds",
     "HTTP request processing duration",
-    ["service", "method", "endpoint"]
+    ["service", "method", "endpoint"],
+    registry=METRICS_REGISTRY
 )
 
 @app.before_request
@@ -40,7 +44,7 @@ def record_request_metrics(response):
 
 @app.get("/metrics")
 def metrics():
-    return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
+    return Response(generate_latest(METRICS_REGISTRY), content_type=CONTENT_TYPE_LATEST)
 
 
 def get_connection():
