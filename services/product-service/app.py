@@ -1,11 +1,48 @@
 import os
 import time
 from decimal import Decimal
-from flask import Flask, jsonify, request
+from flask import Flask, Response, g, jsonify, request
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
 app = Flask(__name__)
+
+SERVICE_NAME = "product-service"
+
+REQUEST_COUNT = Counter(
+    "http_requests_total",
+    "Total HTTP requests",
+    ["service", "method", "endpoint", "status"]
+)
+
+REQUEST_DURATION = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request processing duration",
+    ["service", "method", "endpoint"]
+)
+
+@app.before_request
+def start_request_timer():
+    if request.path != "/metrics":
+        g.request_started_at = time.perf_counter()
+
+@app.after_request
+def record_request_metrics(response):
+    if request.path != "/metrics":
+        endpoint = request.endpoint or "unknown"
+        REQUEST_COUNT.labels(
+            SERVICE_NAME, request.method, endpoint, str(response.status_code)
+        ).inc()
+        REQUEST_DURATION.labels(
+            SERVICE_NAME, request.method, endpoint
+        ).observe(time.perf_counter() - g.request_started_at)
+    return response
+
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
+
 
 def get_connection():
     return psycopg2.connect(
